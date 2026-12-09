@@ -1,6 +1,7 @@
 #pragma once
 // Checks of a transform's configuration, independent of any sample. Pipeline runs
 // them over its whole program, so every caller gets them however it built a transform.
+#include <type_traits>
 #include "ops/channel_misalignment.hpp"
 #include "ops/distance_transform.hpp"
 #include "ops/foreground_crop.hpp"
@@ -28,7 +29,7 @@ inline void check(const ReferenceVolume& reference) {
     require(product(reference.shape) > 0, "reference must be nonempty");
     const auto& values = reference.values;
     require(values.shape == reference.shape && values.kind == 'f' && reference.wide == (values.bytes == 8), "reference must be float32 or float64");
-    values.typed([&](const auto* data) { for (std::size_t i = 0; i < values.size(); ++i) require(std::isfinite(data[i]), "reference must be finite"); });
+    values.typed([&](const auto* data) { using V = std::remove_cv_t<std::remove_pointer_t<decltype(data)>>; if constexpr (std::is_floating_point_v<V>) { for (std::size_t i = 0; i < values.size(); ++i) require(std::isfinite(data[i]), "reference must be finite"); } });
 }
 // A reference holding its own copy of the values.
 inline ReferenceVolume reference_volume(const Array& values) {
