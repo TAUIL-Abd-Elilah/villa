@@ -21,7 +21,7 @@ from spiral_helpers import (
 )
 from tracks import get_track_satisfied_counts_in_chunks
 from visualization import save_overlay
-from spiral_sampling import load_spiral_sampling
+from spiral_sampling import load_spiral_sampling, spiral_sampling_unavailable_reason
 
 
 # Thresholds defining the patch-satisfaction metrics.
@@ -126,7 +126,8 @@ class _ListPatchAtlas:
         if atlas_type is None:
             raise RuntimeError(
                 'Packed satisfaction requires '
-                'vc_spiral.spiral_sampling.PatchSatisfactionAtlas')
+                'vc_spiral.spiral_sampling.PatchSatisfactionAtlas ('
+                + spiral_sampling_unavailable_reason() + ')')
         masks = [np.ascontiguousarray(
             patch.valid_quad_mask.cpu().numpy(), dtype=bool)
             for patch in self.patches]

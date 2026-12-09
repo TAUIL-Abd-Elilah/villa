@@ -70,7 +70,7 @@ from lasagna_data import ensure_fit_sparse_stores, prepare_lasagna_volume
 from lasagna_source import load_lasagna_source
 from checkpoint_io import load_checkpoint_cpu, model_state_sha256
 from fiber_direction_samples import load_fiber_direction_samples
-from spiral_sampling import load_spiral_sampling
+from spiral_sampling import load_spiral_sampling, spiral_sampling_unavailable_reason
 from geom_utils import bilinear_atlas_lookup, grid_sample_border, interp1d
 from pcl_views import (
     _UnattachedPclStripList,
@@ -319,7 +319,8 @@ def _make_patch_sampling_atlas(masks):
     if atlas_type is None:
         raise RuntimeError(
             'Patch sampling requires vc_spiral.spiral_sampling.PatchSamplingAtlas; '
-            'rebuild and install the Spiral native extensions')
+            'rebuild and install the Spiral native extensions ('
+            + spiral_sampling_unavailable_reason() + ')')
     atlas = atlas_type(masks)
     required = (
         'sample_patch_points', 'valid_counts', 'total_valid_cells',
@@ -497,7 +498,8 @@ class PatchAtlas:
             raise RuntimeError(
                 'Packed satisfaction requires '
                 'vc_spiral.spiral_sampling.PatchSatisfactionAtlas; rebuild the '
-                'Spiral native extensions')
+                'Spiral native extensions ('
+                + spiral_sampling_unavailable_reason() + ')')
         masks = [np.ascontiguousarray(
             patch.valid_quad_mask.cpu().numpy(), dtype=bool)
             for patch in self._patches]
@@ -1061,6 +1063,13 @@ class FitContext:
         # outcomes, constraint counts); the CLI prints them, a resident
         # session also publishes them.
         self.input_log = input_log or print
+        if load_spiral_sampling() is None:
+            # Patch sampling needs the native module but only fails once the
+            # inputs are read, which can take hours: say why at the start.
+            self.input_log(
+                'warning: vc_spiral.spiral_sampling is unavailable ('
+                + spiral_sampling_unavailable_reason()
+                + '); a fit with patches will stop when it builds the patch sampler')
         self.progress = progress
         self.resume_path = resume_path or None
         self.out_base_dir = out_base_dir if out_base_dir is not None else './out'
